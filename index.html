@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loading...</title> 
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script src="config.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a; /* Default solid color fallback */
+            color: #e0e0e0;
+            position: relative;
+            z-index: 1; 
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 4rem;
+        }
+
+        /* NEW: Class for image background mode */
+        body.bg-image-mode {
+            background-image: linear-gradient(to top, rgba(75, 0, 130, 0.7) 0%, rgba(128, 0, 128, 0.4) 50%, rgba(128, 0, 128, 0) 100%), url("background.jpg");
+        }
+
+        .mc-btn {
+            background-color: #4CAF50;
+            border-bottom: 4px solid #388E3C;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s ease-in-out, background-color 0.1s, transform 0.2s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .mc-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+            background-color: #388E3C;
+        }
+
+        .mc-btn:hover {
+            transform: scale(1.02);
+        }
+
+        /* Disabled state styling */
+        .mc-btn.disabled {
+            background-color: #555555 !important;
+            border-bottom: 4px solid #333333 !important;
+            cursor: not-allowed;
+            pointer-events: none; 
+            opacity: 0.6;
+        }
+
+        .discord-btn {
+            background-color: #5865F2;
+            border-bottom: 4px solid #454EBA;
+        }
+
+        .discord-btn:active {
+            background-color: #454EBA;
+        }
+
+        .store-btn {
+            background-color: #FFC107;
+            border-bottom: 4px solid #FFA000;
+        }
+        
+        .store-btn:active {
+            background-color: #FFA000;
+        }
+
+        .main-content {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        /* Snowfall CSS remains the same */
+        .snowflake {
+            position: fixed;
+            background-color: white;
+            border-radius: 50%;
+            animation: moveUpwards 8s linear infinite;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes moveUpwards {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0;
+            }
+            20% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--end-x), var(--end-y)) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        .levitate-logo {
+            animation: levitate 4s ease-in-out infinite;
+        }
+
+        @keyframes levitate {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="main-content mx-auto">
+        <img id="logo-image" src="" alt="Server Logo" class="w-32 h-32 mx-auto mb-4 object-contain object-position-center rounded-full levitate-logo">
+
+        <h1 id="main-heading" class="text-3xl font-semibold text-white mb-4">Loading...</h1>
+
+        <div id="voting-buttons-container" class="flex flex-col space-y-4">
+            </div>
+        
+        <div id="auxiliary-buttons-container" class="flex space-x-4 mt-6 justify-center">
+            </div>
+    </main>
+
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-75 hidden items-center justify-center p-4 z-50">
+        <div class="bg-zinc-800 border-2 border-green-500 rounded-xl p-6 text-center max-w-sm w-full shadow-2xl">
+            <div class="text-green-500 text-6xl mb-4">&#x2713;</div>
+            <h3 id="modal-title" class="text-2xl font-semibold text-white mb-2">Loading...</h3>
+            <p id="modal-message" class="text-gray-300 mb-4">Loading...</p>
+            <button id="close-modal-btn" class="mc-btn w-full py-2 rounded-lg text-white font-bold">
+                Loading...
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // Check if config is loaded
+        if (typeof config === 'undefined') {
+            console.error('config.js is not loaded. Please ensure the file exists and is included before this script.');
+        } else {
+            // --- BACKGROUND LOGIC ---
+            const body = document.body;
+            
+            if (config.background.useSolidColor) {
+                // 1. Find all enabled colors
+                const enabledColors = config.background.colors.filter(c => c.enabled);
+                
+                let selectedColor = config.background.activeSolidColor;
+                
+                if (enabledColors.length > 0) {
+                    // 2. Try to find the active color in the enabled list
+                    const activeColorInEnabled = enabledColors.find(c => c.hex === config.background.activeSolidColor);
+                    
+                    if (!activeColorInEnabled) {
+                        // 3. If the active color is disabled or not found, fall back to the first enabled color
+                        selectedColor = enabledColors[0].hex;
+                        console.warn(`Configured activeSolidColor (${config.background.activeSolidColor}) is disabled or not defined. Falling back to the first enabled color: ${selectedColor}`);
+                    }
+                } else {
+                    // 4. Fallback if no colors are enabled (use default from CSS)
+                    console.warn("No background colors are enabled in config.js. Using the default CSS background color.");
+                    selectedColor = '#1a1a1a'; // Fallback to CSS default
+                }
+                
+                // Set the background color
+                body.style.backgroundColor = selectedColor;
+                // Ensure the background image class is NOT present
+                body.classList.remove('bg-image-mode');
+
+            } else {
+                // Use the image background defined in the CSS
+                body.classList.add('bg-image-mode');
+            }
+
+
+            // --- CORE FUNCTIONALITY (Remains the same as previous) ---
+
+            // Set the browser tab title
+            document.title = config.site.tabTitle;
+
+            // Set the logo image and alt text
+            document.getElementById('logo-image').src = config.site.logoPath;
+            document.getElementById('logo-image').alt = config.site.mainHeading + " Logo";
+
+            // Set the main heading text
+            document.getElementById('main-heading').textContent = config.site.mainHeading;
+
+            // Modal elements
+            const successModal = document.getElementById('success-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const modalTitleElement = document.getElementById('modal-title');
+            const modalMessageElement = document.getElementById('modal-message');
+
+            // Set Modal Text from config
+            modalTitleElement.textContent = config.modal.title;
+            modalMessageElement.textContent = config.modal.message;
+            closeModalBtn.textContent = config.modal.buttonText;
+
+            function showModal() {
+                successModal.classList.remove('hidden');
+                successModal.classList.add('flex');
+            }
+
+            closeModalBtn.addEventListener('click', () => {
+                successModal.classList.remove('flex');
+                successModal.classList.add('hidden');
+            });
+
+
+            /**
+             * Generates a button element based on config data and appends it to a container.
+             * @param {Object} btnData - The button configuration object.
+             * @param {HTMLElement} container - The DOM element to append the button to.
+             */
+            function createAndAppendButton(btnData, container) {
+                if (!btnData.enabled) return; 
+
+                const linkElement = document.createElement('a');
+                linkElement.href = btnData.link;
+                linkElement.target = "_blank";
+                
+                let classes = 'mc-btn w-full py-3 rounded-lg text-white font-bold text-lg shadow-md';
+
+                if (btnData.cssClass) {
+                    classes += ` ${btnData.cssClass} flex-1`; 
+                } else {
+                    classes += ' flex-1'; 
+                }
+
+                linkElement.className = classes.trim();
+
+                const iconElement = document.createElement('i');
+                iconElement.className = btnData.iconClass;
+
+                linkElement.appendChild(iconElement);
+                linkElement.appendChild(document.createTextNode(` ${btnData.text}`));
+
+                linkElement.addEventListener('click', (event) => {
+                    event.preventDefault(); 
+                    window.open(btnData.link, '_blank'); 
+                    showModal(); 
+                });
+
+                container.appendChild(linkElement);
+            }
+
+            // --- Voting Buttons Rendering ---
+            const votingContainer = document.getElementById('voting-buttons-container');
+            config.votingButtons.forEach(btn => {
+                createAndAppendButton(btn, votingContainer);
+            });
+
+            // --- Auxiliary Buttons Rendering ---
+            const auxiliaryContainer = document.getElementById('auxiliary-buttons-container');
+            config.auxiliaryButtons.forEach(btn => {
+                createAndAppendButton(btn, auxiliaryContainer);
+            });
+
+
+            // --- Snowfall Feature Toggle ---
+            if (config.features.enableSnowfall) {
+                const mainContent = document.querySelector('.main-content');
+
+                function createSnowflake() {
+                    const snowflake = document.createElement('div');
+                    snowflake.classList.add('snowflake');
+                    
+                    const startX = Math.random() * window.innerWidth;
+                    const startY = window.innerHeight;
+                    
+                    snowflake.style.left = `${startX}px`;
+                    snowflake.style.top = `${startY}px`;
+
+                    const size = Math.random() * 6 + 2;
+                    snowflake.style.width = `${size}px`;
+                    snowflake.style.height = `${size}px`;
+
+                    const horizontalDirection = (Math.random() - 0.5) * 2;
+                    const endX = startX + horizontalDirection * (window.innerWidth * 0.5);
+                    const endY = 0 - (Math.random() * window.innerHeight * 0.5);
+
+                    snowflake.style.setProperty('--end-x', `${endX - startX}px`);
+                    snowflake.style.setProperty('--end-y', `${endY - startY}px`);
+
+                    const duration = Math.random() * 6 + 6;
+                    snowflake.style.animationDuration = `${duration}s`;
+
+                    const delay = Math.random() * 2;
+                    snowflake.style.animationDelay = `${delay}s`;
+
+                    document.body.appendChild(snowflake);
+
+                    snowflake.addEventListener('animationend', () => {
+                        snowflake.remove();
+                    });
+                }
+                
+                setInterval(createSnowflake, 1000);
+            }
+        }
+    </script>
+
+</body>
+</html>
